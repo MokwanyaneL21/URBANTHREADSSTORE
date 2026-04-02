@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Urban Threads — Shop</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <h1 class="logo">Urban Threads</h1>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="cart.html">Cart</a>
+      <a href="login.html" id="auth-link">Login</a>
+      <span id="user-email"></span>
+    </div>
+  </nav>
+
+  <!-- FILTER BAR -->
+  <section class="filter-bar">
+    <button class="filter-btn active" data-category="All">All</button>
+    <button class="filter-btn" data-category="Hoodies">Hoodies</button>
+    <button class="filter-btn" data-category="T-Shirts">T-Shirts</button>
+    <button class="filter-btn" data-category="Sneakers">Sneakers</button>
+    <button class="filter-btn" data-category="Accessories">Accessories</button>
+  </section>
+
+  <!-- PRODUCT GRID -->
+  <section class="product-section">
+    <div class="product-grid" id="product-grid">
+      <p>Loading products...</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 Urban Threads. All rights reserved.</p>
+  </footer>
+
+  <script type="module">
+    import { auth, db } from './firebase-config.js';
+    import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    // --- Navbar ---
+    const authLink = document.getElementById('auth-link');
+    const userEmail = document.getElementById('user-email');
+    let currentUser = null;
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        userEmail.textContent = user.email;
+        authLink.textContent = 'Logout';
+        authLink.href = '#';
+        authLink.addEventListener('click', () => signOut(auth));
+      } else {
+        userEmail.textContent = '';
+        authLink.textContent = 'Login';
+        authLink.href = 'login.html';
+      }
+    });
+
+    // --- Load Products from Firestore ---
+    let allProducts = [];
+
+    async function loadProducts() {
+      const querySnapshot = await getDocs(collection(db, 'products'));
+      allProducts = [];
+      querySnapshot.forEach((doc) => {
+        allProducts.push({ id: doc.id, ...doc.data() });
+      });
+      displayProducts(allProducts);
+
+      const params = new URLSearchParams(window.location.search);
+      const categoryParam = params.get('category');
+      if (categoryParam) {
+        displayProducts(allProducts.filter(p => p.category === categoryParam));
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.classList.remove('active');
+          if (btn.dataset.category === categoryParam) {
+            btn.classList.add('active');
+          }
+        });
+      }
+    }
+
+    function displayProducts(products) {
+      const grid = document.getElementById('product-grid');
+      grid.innerHTML = '';
+
+      if (products.length === 0) {
+        grid.innerHTML = '<p>No products found.</p>';
+        return;
+      }
+
+      products.forEach((product) => {
+        const card = document.createElement('div');
+        card.classList.add('product-card');
+        card.innerHTML = `
+          <img src="${product.imageURL}" alt="${product.name}" />
+          <div class="product-info">
+            <h3>${product.name}</h3>
+            <p class="category">${product.category}</p>
+            <p class="description">${product.description}</p>
+            <p class="price">R${product.price.toFixed(2)}</p>
+            <button class="btn add-to-cart-btn" data-id="${product.id}">Add to Cart</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // Add to cart buttons
+      document.querySelectorAll('.add-to-cart-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          if (!currentUser) {
+            alert('Please log in to add items to your cart.');
+            window.location.href = 'login.html';
+            return;
+          }
+          const productId = e.target.dataset.id;
+          const product = allProducts.find(p => p.id === productId);
+          addToCart(product);
+        });
+      });
+    }
+
+    // --- Filter by Category ---
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const category = btn.dataset.category;
+        if (category === 'All') {
+          displayProducts(allProducts);
+        } else {
+          displayProducts(allProducts.filter(p => p.category === category));
+        }
+      });
+    });
+
+    // --- Add to Cart (localStorage) ---
+    function addToCart(product) {
+      let cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const existing = cart.find(item => item.id === product.id);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({ ...product, quantity: 1 });
+      }
+      localStorage.setItem('cart', JSON.stringify(cart));
+      alert(`${product.name} added to cart!`);
+    }
+
+    loadProducts()
+    ;
+  </script>
+
+</body>
+</html>

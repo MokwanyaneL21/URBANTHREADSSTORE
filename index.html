@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Urban Threads</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <h1 class="logo">Urban Threads</h1>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="cart.html">Cart</a>
+      <a href="login.html" id="auth-link">Login</a>
+      <span id="user-email"></span>
+    </div>
+  </nav>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="hero-text">
+      <h2>For the culture.</h2>
+      <p>A trendy online clothing store that sells casual streetwear for young adults.</p>
+      <a href="shop.html" class="btn">Shop Now</a>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="categories">
+    <h2>Shop by Category</h2>
+    <div class="category-grid">
+      <a href="shop.html?category=T-Shirts" class="category-card">T-Shirts</a>
+      <a href="shop.html?category=Hoodies" class="category-card">Hoodies</a>
+      <a href="shop.html?category=Sneakers" class="category-card">Sneakers</a>
+      <a href="shop.html?category=Accessories" class="category-card">Accessories</a>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 Urban Threads. All rights reserved.</p>
+  </footer>
+
+  <!-- Firebase auth state to update navbar -->
+  <script type="module">
+    import { auth } from './firebase-config.js';
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const authLink = document.getElementById('auth-link');
+    const userEmail = document.getElementById('user-email');
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        userEmail.textContent = user.email;
+        authLink.textContent = 'Logout';
+        authLink.href = '#';
+        authLink.addEventListener('click', () => signOut(auth));
+      } else {
+        userEmail.textContent = '';
+        authLink.textContent = 'Login';
+        authLink.href = 'login.html';
+      }
+    });
+  </script>
+
+</body>
+</html>
